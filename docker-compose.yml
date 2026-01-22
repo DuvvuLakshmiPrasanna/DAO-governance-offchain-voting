@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  hardhat-node:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dao-governance-hardhat
+    command: npm run node
+    ports:
+      - "8545:8545"
+    volumes:
+      - ./contracts:/app/contracts
+      - ./scripts:/app/scripts
+      - ./test:/app/test
+    networks:
+      - dao-network
+    environment:
+      - NODE_ENV=development
+
+  hardhat-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dao-governance-test
+    command: npm test
+    depends_on:
+      - hardhat-node
+    volumes:
+      - ./contracts:/app/contracts
+      - ./test:/app/test
+      - ./artifacts:/app/artifacts
+    networks:
+      - dao-network
+    profiles:
+      - test
+
+  hardhat-compile:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dao-governance-compile
+    command: npx hardhat compile
+    volumes:
+      - ./contracts:/app/contracts
+      - ./artifacts:/app/artifacts
+    networks:
+      - dao-network
+    profiles:
+      - compile
+
+  hardhat-deploy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dao-governance-deploy
+    command: npm run deploy:hardhat
+    depends_on:
+      - hardhat-node
+    volumes:
+      - ./contracts:/app/contracts
+      - ./scripts:/app/scripts
+      - ./artifacts:/app/artifacts
+    networks:
+      - dao-network
+    environment:
+      - RPC_URL=http://hardhat-node:8545
+    profiles:
+      - deploy
+
+networks:
+  dao-network:
+    driver: bridge
